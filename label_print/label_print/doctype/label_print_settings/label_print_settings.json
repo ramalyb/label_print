@@ -1,0 +1,100 @@
+{
+ "actions": [],
+ "creation": "2026-12-06 20:00:00.000000",
+ "doctype": "DocType",
+ "engine": "InnoDB",
+ "field_order": [
+  "sizes_section",
+  "label_sizes",
+  "options_section",
+  "max_labels",
+  "content_section",
+  "show_company",
+  "company_label",
+  "show_customer",
+  "show_sender"
+ ],
+ "fields": [
+  {
+   "fieldname": "sizes_section",
+   "fieldtype": "Section Break",
+   "label": "Label Sizes"
+  },
+  {
+   "description": "Add every label size you use. Mark one Default per type; the print dialog lets users pick another.",
+   "fieldname": "label_sizes",
+   "fieldtype": "Table",
+   "label": "Label Sizes",
+   "options": "Label Size"
+  },
+  {
+   "fieldname": "options_section",
+   "fieldtype": "Section Break",
+   "label": "Options"
+  },
+  {
+   "default": "500",
+   "description": "Safety limit per print job",
+   "fieldname": "max_labels",
+   "fieldtype": "Int",
+   "label": "Max Labels Per Print"
+  },
+  {
+   "fieldname": "content_section",
+   "fieldtype": "Section Break",
+   "label": "Content"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_company",
+   "fieldtype": "Check",
+   "label": "Show Company Name"
+  },
+  {
+   "depends_on": "show_company",
+   "description": "Short name shown on the label, e.g. Al Omda. Leave blank to use the Delivery Note's company.",
+   "fieldname": "company_label",
+   "fieldtype": "Data",
+   "label": "Company Name on Label"
+  },
+  {
+   "default": "0",
+   "fieldname": "show_customer",
+   "fieldtype": "Check",
+   "label": "Show Customer Name"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_sender",
+   "fieldtype": "Check",
+   "label": "Show Sender (From) Address"
+  }
+ ],
+ "issingle": 1,
+ "links": [],
+ "modified": "2026-12-06 20:00:00.000000",
+ "modified_by": "Administrator",
+ "module": "Label Print",
+ "name": "Label Print Settings",
+ "owner": "Administrator",
+ "permissions": [
+  {
+   "create": 1,
+   "delete": 1,
+   "email": 1,
+   "print": 1,
+   "read": 1,
+   "role": "System Manager",
+   "share": 1,
+   "write": 1
+  },
+  {
+   "read": 1,
+   "role": "Stock User"
+  }
+ ],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": [],
+ "track_changes": 1
+}

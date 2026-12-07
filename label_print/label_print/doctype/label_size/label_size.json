@@ -1,0 +1,89 @@
+{
+ "actions": [],
+ "creation": "2026-12-06 20:40:00.000000",
+ "doctype": "DocType",
+ "editable_grid": 1,
+ "engine": "InnoDB",
+ "field_order": [
+  "label_type",
+  "size_name",
+  "width",
+  "height",
+  "font_size",
+  "layout",
+  "is_default"
+ ],
+ "fields": [
+  {
+   "fieldname": "label_type",
+   "fieldtype": "Select",
+   "label": "Type",
+   "options": "Item\nBox",
+   "default": "Item",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "size_name",
+   "fieldtype": "Data",
+   "label": "Size Name",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "e.g. 100 x 50 or Small Parts"
+  },
+  {
+   "fieldname": "width",
+   "fieldtype": "Float",
+   "label": "Width (mm)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "height",
+   "fieldtype": "Float",
+   "label": "Height (mm)",
+   "reqd": 1,
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "font_size",
+   "fieldtype": "Float",
+   "label": "Font Size (pt)",
+   "default": "9",
+   "in_list_view": 1,
+   "columns": 1
+  },
+  {
+   "fieldname": "layout",
+   "fieldtype": "Select",
+   "label": "Layout",
+   "options": "Standard\nCompact",
+   "default": "Standard",
+   "in_list_view": 1,
+   "columns": 2,
+   "description": "Compact drops secondary lines for small labels"
+  },
+  {
+   "fieldname": "is_default",
+   "fieldtype": "Check",
+   "label": "Default",
+   "in_list_view": 1,
+   "columns": 1
+  }
+ ],
+ "istable": 1,
+ "links": [],
+ "modified": "2026-12-06 20:40:00.000000",
+ "modified_by": "Administrator",
+ "module": "Label Print",
+ "name": "Label Size",
+ "owner": "Administrator",
+ "permissions": [],
+ "sort_field": "modified",
+ "sort_order": "DESC",
+ "states": []
+}

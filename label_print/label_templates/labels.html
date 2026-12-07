@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{ doc.name | e }} labels</title>
+<style>
+	@page { size: {{ s.width }}mm {{ s.height }}mm; margin: 0; }
+	* { box-sizing: border-box; }
+	html, body { margin: 0; padding: 0; }
+	body { font-family: Arial, Helvetica, sans-serif; font-size: {{ s.font_size }}pt; color: #000; }
+	.label {
+		width: {{ s.width }}mm;
+		height: {{ s.height - 0.5 }}mm;
+		padding: 2mm 2.5mm;
+		overflow: hidden;
+		page-break-inside: avoid;
+		page-break-after: always;
+	}
+	.label.last { page-break-after: auto; }
+	table { width: 100%; border-collapse: collapse; }
+	td { padding: 0; vertical-align: top; }
+	.right { text-align: right; }
+	.small { font-size: 0.9em; }
+	.company { font-weight: bold; }
+	.oneline { height: 1.25em; line-height: 1.25em; overflow: hidden; }
+	.dn { font-weight: bold; font-size: 1.1em; white-space: nowrap; padding-left: 2mm; width: 1%; }
+	.rule { border-top: 0.3mm solid #000; margin: 1.2mm 0; height: 0; }
+	.code { font-weight: bold; font-size: 1.7em; line-height: 1.1; word-wrap: break-word; }
+	.name { line-height: 1.2; max-height: 2.4em; overflow: hidden; }
+	.qty { font-weight: bold; font-size: 1.4em; vertical-align: bottom; }
+	.seq { display: inline-block; border: 0.3mm solid #000; padding: 0.3mm 1.5mm; font-weight: bold; font-size: 1.2em; }
+	.meta { margin-top: 0.8mm; line-height: 1.25; word-wrap: break-word; }
+	@media screen {
+		body { background: #e5e5e5; padding: 5mm 0; }
+		.label { background: #fff; margin: 0 auto 4mm; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+	}
+</style>
+</head>
+<body>
+{% for l in labels %}
+<div class="label{% if loop.last %} last{% endif %}">
+	<table>
+		<tr>
+			{% if s.layout == "Compact" %}
+			<td class="small"><div class="oneline">PO: <b>{{ (doc.po_no or "-") | e }}</b></div></td>
+			{% else %}
+			<td class="company"><div class="oneline">{% if s.show_company %}{{ (s.company_label or doc.company) | e }}{% endif %}</div></td>
+			{% endif %}
+			<td class="right dn">{{ doc.name | e }}</td>
+		</tr>
+	</table>
+	{% if s.layout != "Compact" %}
+	<table class="small">
+		<tr>
+			<td>PO: <b>{{ (doc.po_no or "-") | e }}</b></td>
+			<td class="right">Date: <b>{{ posting_date }}</b></td>
+		</tr>
+	</table>
+	{% endif %}
+	{% if s.show_customer and s.layout != "Compact" %}<div class="small">{{ doc.customer_name | e }}</div>{% endif %}
+	<div class="rule"></div>
+	<div class="code">{{ l.item_code | e }}</div>
+	{% if l.item_name and s.layout != "Compact" %}<div class="name">{{ l.item_name | e }}</div>{% endif %}
+	<table style="margin-top: 1mm;">
+		<tr>
+			<td class="qty">Qty: {{ l.qty }} {{ (l.uom or "") | e }}</td>
+			<td class="right">{% if l.seq %}<span class="seq">{{ l.seq }} / {{ l.total }}</span>{% endif %}</td>
+		</tr>
+	</table>
+	{% if l.batch or l.serial %}
+	<div class="meta small">
+		{% if l.batch %}Batch: <b>{{ l.batch | e }}</b>{% endif %}
+		{% if l.batch and l.serial %}&nbsp;&nbsp;{% endif %}
+		{% if l.serial %}S/N: <b>{{ l.serial | e }}</b>{% endif %}
+	</div>
+	{% endif %}
+</div>
+{% endfor %}
+{% if auto_print %}
+<script>window.onload = function () { setTimeout(function () { window.print(); }, 300); };</script>
+{% endif %}
+</body>
+</html>

@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>{{ doc.name | e }} box labels</title>
+<style>
+	@page { size: {{ s.width }}mm {{ s.height }}mm; margin: 0; }
+	* { box-sizing: border-box; }
+	html, body { margin: 0; padding: 0; }
+	body { font-family: Arial, Helvetica, sans-serif; font-size: {{ s.font_size }}pt; color: #000; }
+	.label {
+		width: {{ s.width }}mm;
+		height: {{ s.height - 0.5 }}mm;
+		padding: 3mm;
+		overflow: hidden;
+		page-break-inside: avoid;
+		page-break-after: always;
+	}
+	.label.last { page-break-after: auto; }
+	table { width: 100%; border-collapse: collapse; }
+	td { padding: 0; vertical-align: top; }
+	.right { text-align: right; }
+	.cap { font-size: 0.75em; font-weight: bold; letter-spacing: 0.3mm; }
+	.from { font-size: 0.8em; line-height: 1.25; }
+	.rule { border-top: 0.4mm solid #000; margin: 1.5mm 0; height: 0; }
+	.to-name { font-weight: bold; font-size: 1.5em; line-height: 1.15; margin-top: 0.5mm; }
+	.addr { font-size: 1.1em; line-height: 1.3; }
+	.refs td { font-size: 0.95em; padding: 0.4mm 0; }
+	.box { border: 0.6mm solid #000; text-align: center; padding: 1mm 0; }
+	.box .n { font-size: 2.6em; font-weight: bold; line-height: 1; }
+	.note { border: 0.4mm solid #000; text-align: center; font-weight: bold; font-size: 1.3em; padding: 0.8mm 0; margin-top: 1.5mm; }
+	@media screen {
+		body { background: #e5e5e5; padding: 5mm 0; }
+		.label { background: #fff; margin: 0 auto 4mm; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
+	}
+</style>
+</head>
+<body>
+{% for i in range(1, boxes + 1) %}
+<div class="label{% if i == boxes %} last{% endif %}">
+	{% if s.show_sender and s.layout != "Compact" %}
+	<div class="cap">FROM</div>
+	<div class="from">
+		<b>{{ (s.company_label or doc.company) | e }}</b>
+		{% if sender.lines %}<br>{{ sender.lines | join(", ") | e }}{% endif %}
+		{% if sender.phone %}<br>Tel: {{ sender.phone | e }}{% endif %}
+	</div>
+	<div class="rule"></div>
+	{% endif %}
+
+	<div class="cap">SHIP TO</div>
+	<div class="to-name">{{ doc.customer_name | e }}</div>
+	<div class="addr">
+		{% for line in ship_to.lines %}{{ line | e }}<br>{% endfor %}
+		{% if attn and s.layout != "Compact" %}Attn: <b>{{ attn | e }}</b><br>{% endif %}
+		{% if phone %}Tel: <b>{{ phone | e }}</b>{% endif %}
+	</div>
+
+	<div class="rule"></div>
+	<table>
+		<tr>
+			<td>
+				<table class="refs">
+					<tr><td>DN: <b>{{ doc.name | e }}</b></td></tr>
+					<tr><td>PO: <b>{{ (doc.po_no or "-") | e }}</b></td></tr>
+					<tr><td>Date: <b>{{ posting_date }}</b></td></tr>
+				</table>
+			</td>
+			<td style="width: 32%;">
+				<div class="box">
+					<div class="cap">BOX</div>
+					<div class="n">{{ i }}/{{ boxes }}</div>
+				</div>
+			</td>
+		</tr>
+	</table>
+	{% if note %}<div class="note">{{ note | e }}</div>{% endif %}
+</div>
+{% endfor %}
+{% if auto_print %}
+<script>window.onload = function () { setTimeout(function () { window.print(); }, 300); };</script>
+{% endif %}
+</body>
+</html>
