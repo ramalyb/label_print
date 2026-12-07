@@ -8,8 +8,21 @@ Thermal item labels from **Delivery Note** in ERPNext (v15/v16).
 - The dialog lists the items with two settings per row:
   - **Per Unit**: one label per unit (shows `1 / 10`, `2 / 10` …). The default comes from the Item.
   - **Copies**: how many of each label. Set it to 0 to skip that row.
-- Each label shows the company, DN no., customer PO no., date, item code, item name, qty + UOM, and the batch and serial no.
-  - On per-unit labels, each label gets its own serial number, in order.
+- Each item label shows:
+  - item code and item name
+  - description, with its line breaks kept, so part no. and model no. text stays readable
+  - Part No, Model No, manufacturer and country of origin
+  - PO no., PO date and PO line no.
+  - qty + UOM, with "2 of 6" on per-unit labels
+  - DN no. and date
+  - batch / serial no.
+  - a **Code-128 barcode of the PO no.** (no extra library needed)
+- Where each field comes from:
+  - **Part No**: the Item's Default Manufacturer Part No. Set a different fieldname in settings if you use your own.
+  - **Model No**: an Item custom field such as `custom_model_no`. It's found automatically, or you can set it in settings.
+  - **Manufacturer**: the Item's Default Item Manufacturer (full name).
+  - **Origin**: the Item's Country of Origin, or else the Manufacturer's country.
+  - **Line No**: the new **PO Line No** field on Sales Order Item / Delivery Note Item. It carries over from SO to DN and can still be edited after submit. If it's blank, the Sales Order row no. is used, then the DN row no.
 - Two outputs:
   - **Download PDF**: one page per label, page size = label size. This is the most reliable option.
   - **Browser Print**: opens the print dialog straight away.
@@ -36,10 +49,16 @@ The box count defaults to the highest case no. on the DN's submitted Packing Sli
     - font size
     - Layout
     - Default
-  - **Layout = Compact** is for small labels. Item labels drop the company, item name and date. Box labels drop the sender and contact lines.
+  - **Layout** sets which fields fit on the label:
+    - **Standard** (4x3 in and larger): everything.
+    - **Compact** (4x2, 3x2): one description line, no company name.
+    - **Mini** (2x1): item code, part no., PO + line, qty and barcode.
   - Mark one Default per type. The print dialogs show a **Label Size** dropdown, so users can pick another size.
   - Other options: short company name, show customer, show sender address, max labels per print job.
-  - First install creates Item 100 x 50 and Box 100 x 100.
+  - Standard Zebra sizes are pre-loaded:
+    - **Item**: 4x3 (default), 4x2, 3x2, 2x1 in
+    - **Box**: 4x6 (default), 4x5, 4x3 in
+  - Edit or delete any of these to suit your printers.
 
 ## Install
 

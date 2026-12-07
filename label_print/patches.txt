@@ -1,3 +1,4 @@
 [pre_model_sync]
 
 [post_model_sync]
+label_print.patches.add_standard_label_sizes

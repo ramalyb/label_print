@@ -31,7 +31,7 @@
    "reqd": 1,
    "in_list_view": 1,
    "columns": 2,
-   "description": "e.g. 100 x 50 or Small Parts"
+   "description": "e.g. 4 x 3 in (102 x 76)"
   },
   {
    "fieldname": "width",
@@ -61,11 +61,11 @@
    "fieldname": "layout",
    "fieldtype": "Select",
    "label": "Layout",
-   "options": "Standard\nCompact",
+   "options": "Standard\nCompact\nMini",
    "default": "Standard",
    "in_list_view": 1,
    "columns": 2,
-   "description": "Compact drops secondary lines for small labels"
+   "description": "Standard: 4x3 and up. Compact: 4x2 / 3x2. Mini: 2x1 (item code, part no, PO, qty, barcode)."
   },
   {
    "fieldname": "is_default",

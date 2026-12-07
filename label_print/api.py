@@ -1,9 +1,12 @@
 import json
 import math
+import re
 
 import frappe
 from frappe import _
-from frappe.utils import cint, flt, formatdate
+from frappe.utils import cint, flt, formatdate, strip_html_tags
+
+from label_print.code128 import svg as code128_svg
 
 
 def _get_delivery_note(delivery_note):
@@ -13,8 +16,8 @@ def _get_delivery_note(delivery_note):
 
 
 DEFAULT_SIZES = {
-	"Item": dict(size_name="100 x 50", width=100, height=50, font_size=9, layout="Standard"),
-	"Box": dict(size_name="100 x 100", width=100, height=100, font_size=10, layout="Standard"),
+	"Item": dict(size_name="4 x 3 in (102 x 76)", width=102, height=76, font_size=8, layout="Standard"),
+	"Box": dict(size_name="4 x 6 in (102 x 152)", width=102, height=152, font_size=11, layout="Standard"),
 }
 
 
@@ -47,6 +50,9 @@ def _settings(label_type="Item", size=None):
 		show_customer=cint(s.show_customer),
 		show_sender=cint(s.show_sender) if s.show_sender is not None else 1,
 		max_labels=cint(s.max_labels) or 500,
+		show_po_barcode=cint(s.show_po_barcode) if s.show_po_barcode is not None else 1,
+		part_no_field=(s.part_no_field or "").strip(),
+		model_no_field=(s.model_no_field or "").strip(),
 	)
 	return p
 
@@ -96,6 +102,58 @@ def _short_list(values, limit=3):
 		return ", ".join(values)
 	return ", ".join(values[:limit]) + f" +{len(values) - limit} more"
 
+PART_NO_FIELDS = ["default_manufacturer_part_no", "manufacturer_part_no", "custom_part_no", "part_no"]
+MODEL_NO_FIELDS = ["custom_model_no", "model_no", "custom_model_number", "model_number"]
+
+
+def _clean_description(html):
+	"""HTML description -> plain lines, keeping its line breaks."""
+	if not html:
+		return []
+	text = re.sub(r"(?i)<br\s*/?>|</p>|</div>|</li>|</tr>", "\n", html)
+	text = strip_html_tags(text).replace("&nbsp;", " ").replace("&amp;", "&")
+	return [re.sub(r"\s+", " ", line).strip() for line in text.splitlines() if line.strip()]
+
+
+def _first_field(meta, doc, candidates, override=None):
+	fields = ([override] if override else []) + candidates
+	for f in fields:
+		if f and meta.has_field(f) and doc.get(f):
+			return str(doc.get(f))
+	return ""
+
+
+def _item_details(item_codes, s):
+	"""Part no, model no, manufacturer and country of origin per item."""
+	meta = frappe.get_meta("Item")
+	out = {}
+	for code in item_codes:
+		item = frappe.get_cached_doc("Item", code)
+		manufacturer = item.get("default_item_manufacturer") or ""
+		mfr_name, mfr_country = manufacturer, ""
+		if manufacturer and frappe.db.exists("Manufacturer", manufacturer):
+			m = frappe.db.get_value("Manufacturer", manufacturer, ["full_name", "country"], as_dict=True)
+			mfr_name = m.full_name or manufacturer
+			mfr_country = m.country or ""
+		out[code] = frappe._dict(
+			part_no=_first_field(meta, item, PART_NO_FIELDS, s.part_no_field),
+			model_no=_first_field(meta, item, MODEL_NO_FIELDS, s.model_no_field),
+			manufacturer=mfr_name,
+			country_of_origin=item.get("country_of_origin") or mfr_country,
+		)
+	return out
+
+
+def _line_no(row):
+	"""Customer PO line: PO Line No field, else Sales Order row no., else DN row no."""
+	if cint(row.get("po_line_no")):
+		return cint(row.po_line_no)
+	if row.get("so_detail"):
+		idx = frappe.db.get_value("Sales Order Item", row.so_detail, "idx")
+		if idx:
+			return cint(idx)
+	return row.idx
+
 
 @frappe.whitelist()
 def get_label_rows(delivery_note):
@@ -125,7 +183,8 @@ def get_label_rows(delivery_note):
 	]
 
 
-def _build_labels(doc, rows, max_labels):
+def _build_labels(doc, rows, s):
+	max_labels = s.max_labels
 	if isinstance(rows, str):
 		rows = json.loads(rows or "[]")
 
@@ -134,6 +193,7 @@ def _build_labels(doc, rows, max_labels):
 		rows = get_label_rows(doc.name)
 
 	options = {r.get("row_name"): r for r in rows}
+	details = _item_details({d.item_code for d in doc.items if d.item_code and d.name in options}, s)
 	labels = []
 
 	for d in doc.items:
@@ -145,11 +205,18 @@ def _build_labels(doc, rows, max_labels):
 			continue
 
 		serials, batches = _serials_and_batches(d)
+		desc = [
+			line for line in _clean_description(d.description)
+			if line not in (d.item_name, d.item_code)
+		]
 		base = frappe._dict(
 			item_code=d.item_code,
 			item_name=d.item_name if d.item_name != d.item_code else "",
+			description=desc,
+			line_no=_line_no(d),
 			uom=d.uom,
 			batch=_short_list(batches),
+			**details.get(d.item_code, {}),
 		)
 
 		row_labels = []
@@ -186,9 +253,16 @@ def _build_labels(doc, rows, max_labels):
 	return labels
 
 
+def _po_barcode(doc, s):
+	if not (s.show_po_barcode and doc.get("po_no")):
+		return ""
+	height = {"Standard": 9, "Compact": 7, "Mini": 6}.get(s.layout, 8)
+	return code128_svg(doc.po_no, height_mm=height, max_width_mm=s.width - 6)
+
+
 def _render(doc, rows, size=None, auto_print=False):
 	s = _settings("Item", size)
-	labels = _build_labels(doc, rows, s.max_labels)
+	labels = _build_labels(doc, rows, s)
 	path = frappe.get_app_path("label_print", "label_templates", "labels.html")
 	with open(path, encoding="utf-8") as f:
 		template = f.read()
@@ -200,6 +274,8 @@ def _render(doc, rows, size=None, auto_print=False):
 			"labels": labels,
 			"s": s,
 			"posting_date": formatdate(doc.posting_date),
+			"po_date": formatdate(doc.po_date) if doc.get("po_date") else "",
+			"po_barcode": _po_barcode(doc, s),
 			"auto_print": auto_print,
 		},
 	)
@@ -306,6 +382,8 @@ def _render_box(doc, boxes, note=None, size=None, auto_print=False):
 			"attn": doc.get("contact_display") or "",
 			"phone": phone or "",
 			"sender": _sender_address(doc),
+			"po_date": formatdate(doc.po_date) if doc.get("po_date") else "",
+			"po_barcode": _po_barcode(doc, s),
 			"posting_date": formatdate(doc.posting_date),
 			"auto_print": auto_print,
 		},

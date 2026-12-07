@@ -3,15 +3,17 @@
 <head>
 <meta charset="utf-8">
 <title>{{ doc.name | e }} labels</title>
+{%- set L = s.layout or "Standard" -%}
+{%- set desc_lines = {"Standard": 3, "Compact": 1, "Mini": 0}[L] -%}
 <style>
 	@page { size: {{ s.width }}mm {{ s.height }}mm; margin: 0; }
 	* { box-sizing: border-box; }
 	html, body { margin: 0; padding: 0; }
-	body { font-family: Arial, Helvetica, sans-serif; font-size: {{ s.font_size }}pt; color: #000; }
+	body { font-family: Arial, Helvetica, sans-serif; font-size: {{ s.font_size }}pt; color: #000; line-height: 1.2; }
 	.label {
 		width: {{ s.width }}mm;
 		height: {{ s.height - 0.5 }}mm;
-		padding: 2mm 2.5mm;
+		padding: {{ "2.5mm 3mm" if L == "Standard" else "1.5mm 2mm" }};
 		overflow: hidden;
 		page-break-inside: avoid;
 		page-break-after: always;
@@ -20,16 +22,21 @@
 	table { width: 100%; border-collapse: collapse; }
 	td { padding: 0; vertical-align: top; }
 	.right { text-align: right; }
-	.small { font-size: 0.9em; }
-	.company { font-weight: bold; }
-	.oneline { height: 1.25em; line-height: 1.25em; overflow: hidden; }
-	.dn { font-weight: bold; font-size: 1.1em; white-space: nowrap; padding-left: 2mm; width: 1%; }
-	.rule { border-top: 0.3mm solid #000; margin: 1.2mm 0; height: 0; }
-	.code { font-weight: bold; font-size: 1.7em; line-height: 1.1; word-wrap: break-word; }
-	.name { line-height: 1.2; max-height: 2.4em; overflow: hidden; }
-	.qty { font-weight: bold; font-size: 1.4em; vertical-align: bottom; }
-	.seq { display: inline-block; border: 0.3mm solid #000; padding: 0.3mm 1.5mm; font-weight: bold; font-size: 1.2em; }
-	.meta { margin-top: 0.8mm; line-height: 1.25; word-wrap: break-word; }
+	.nowrap { white-space: nowrap; }
+	.small { font-size: 0.88em; }
+	.k { font-size: 0.8em; }
+	.b { font-weight: bold; }
+	.one { height: 1.2em; overflow: hidden; }
+	.rule { border-top: 0.3mm solid #000; margin: {{ "1.2mm" if L == "Standard" else "0.7mm" }} 0; height: 0; }
+	.code { font-weight: bold; font-size: {{ "1.75em" if L == "Standard" else "1.4em" }}; line-height: 1.1; word-wrap: break-word; }
+	.name { font-weight: bold; height: 1.2em; overflow: hidden; }
+	.desc { height: {{ desc_lines * 1.2 }}em; overflow: hidden; font-size: 0.92em; }
+	.qtybox { border: 0.35mm solid #000; text-align: center; padding: 0.4mm 1.5mm; }
+	.qtybox .q { font-weight: bold; font-size: {{ "1.5em" if L == "Standard" else "1.2em" }}; white-space: nowrap; }
+	.grid td { width: 50%; padding-right: 1.5mm; }
+	.bc { text-align: center; margin-top: {{ "1mm" if L == "Standard" else "0.5mm" }}; }
+	.bc svg { display: block; margin: 0 auto; }
+	.bc .t { font-size: 0.85em; letter-spacing: 0.2mm; }
 	@media screen {
 		body { background: #e5e5e5; padding: 5mm 0; }
 		.label { background: #fff; margin: 0 auto 4mm; box-shadow: 0 1px 4px rgba(0,0,0,.25); }
@@ -39,41 +46,86 @@
 <body>
 {% for l in labels %}
 <div class="label{% if loop.last %} last{% endif %}">
+
+{% if L == "Mini" %}
+	{# 2 x 1 in: code, part no, PO/line, qty, barcode #}
 	<table>
 		<tr>
-			{% if s.layout == "Compact" %}
-			<td class="small"><div class="oneline">PO: <b>{{ (doc.po_no or "-") | e }}</b></div></td>
-			{% else %}
-			<td class="company"><div class="oneline">{% if s.show_company %}{{ (s.company_label or doc.company) | e }}{% endif %}</div></td>
-			{% endif %}
-			<td class="right dn">{{ doc.name | e }}</td>
+			<td><div class="code one">{{ l.item_code | e }}</div></td>
+			<td class="right nowrap b">{{ l.qty }} {{ (l.uom or "") | e }}{% if l.seq %} · {{ l.seq }}/{{ l.total }}{% endif %}</td>
 		</tr>
 	</table>
-	{% if s.layout != "Compact" %}
+	{% if l.part_no %}<div class="one small">P/N: <b>{{ l.part_no | e }}</b></div>{% endif %}
+	<div class="one small">PO: <b>{{ (doc.po_no or "-") | e }}</b> · Line <b>{{ l.line_no }}</b></div>
+	{% if po_barcode %}<div class="bc">{{ po_barcode | safe }}</div>{% endif %}
+
+{% else %}
+	{# Header: company + DN #}
+	<table>
+		<tr>
+			<td class="{{ 'b' if L == 'Standard' else 'small' }}"><div class="one">
+				{% if L == "Standard" and s.show_company %}{{ (s.company_label or doc.company) | e }}
+				{% else %}DN: <b>{{ doc.name | e }}</b>{% endif %}
+			</div></td>
+			<td class="right nowrap small">
+				{% if L == "Standard" %}DN: <b>{{ doc.name | e }}</b><br>{% endif %}
+				Date: <b>{{ posting_date }}</b>
+			</td>
+		</tr>
+	</table>
+	{% if s.show_customer and L == "Standard" %}<div class="one small">{{ doc.customer_name | e }}</div>{% endif %}
+	<div class="rule"></div>
+
+	{# Item block with qty box #}
+	<table>
+		<tr>
+			<td>
+				<div class="code">{{ l.item_code | e }}</div>
+				{% if l.item_name %}<div class="name">{{ l.item_name | e }}</div>{% endif %}
+			</td>
+			<td class="right" style="width: 1%; padding-left: 2mm;">
+				<div class="qtybox">
+					<div class="k b">QTY</div>
+					<div class="q">{{ l.qty }} {{ (l.uom or "") | e }}</div>
+					{% if l.seq %}<div class="k b">{{ l.seq }} of {{ l.total }}</div>{% endif %}
+				</div>
+			</td>
+		</tr>
+	</table>
+	{% if desc_lines and l.description %}
+	<div class="desc">{% for line in l.description %}{{ line | e }}<br>{% endfor %}</div>
+	{% endif %}
+
+	{# Part / model / manufacturer / origin #}
+	<table class="grid small" style="margin-top: 0.6mm;">
+		<tr>
+			<td><div class="one">Part No: <b>{{ (l.part_no or "-") | e }}</b></div></td>
+			<td><div class="one">Model No: <b>{{ (l.model_no or "-") | e }}</b></div></td>
+		</tr>
+		<tr>
+			<td><div class="one">Mfr: <b>{{ (l.manufacturer or "-") | e }}</b></div></td>
+			<td><div class="one">Origin: <b>{{ (l.country_of_origin or "-") | e }}</b></div></td>
+		</tr>
+	</table>
+	<div class="rule"></div>
+
+	{# PO reference #}
 	<table class="small">
 		<tr>
-			<td>PO: <b>{{ (doc.po_no or "-") | e }}</b></td>
-			<td class="right">Date: <b>{{ posting_date }}</b></td>
+			<td><div class="one">PO: <b>{{ (doc.po_no or "-") | e }}</b></div></td>
+			<td class="right nowrap">{% if po_date %}PO Date: <b>{{ po_date }}</b>&nbsp;&nbsp;{% endif %}Line: <b>{{ l.line_no }}</b></td>
 		</tr>
 	</table>
+	{% if po_barcode %}
+	<div class="bc">{{ po_barcode | safe }}{% if L == "Standard" %}<div class="t">{{ doc.po_no | e }}</div>{% endif %}</div>
 	{% endif %}
-	{% if s.show_customer and s.layout != "Compact" %}<div class="small">{{ doc.customer_name | e }}</div>{% endif %}
-	<div class="rule"></div>
-	<div class="code">{{ l.item_code | e }}</div>
-	{% if l.item_name and s.layout != "Compact" %}<div class="name">{{ l.item_name | e }}</div>{% endif %}
-	<table style="margin-top: 1mm;">
-		<tr>
-			<td class="qty">Qty: {{ l.qty }} {{ (l.uom or "") | e }}</td>
-			<td class="right">{% if l.seq %}<span class="seq">{{ l.seq }} / {{ l.total }}</span>{% endif %}</td>
-		</tr>
-	</table>
-	{% if l.batch or l.serial %}
-	<div class="meta small">
-		{% if l.batch %}Batch: <b>{{ l.batch | e }}</b>{% endif %}
-		{% if l.batch and l.serial %}&nbsp;&nbsp;{% endif %}
+	{% if (l.batch or l.serial) %}
+	<div class="one small" style="margin-top: 0.5mm;">
+		{% if l.batch %}Batch: <b>{{ l.batch | e }}</b>&nbsp;&nbsp;{% endif %}
 		{% if l.serial %}S/N: <b>{{ l.serial | e }}</b>{% endif %}
 	</div>
 	{% endif %}
+{% endif %}
 </div>
 {% endfor %}
 {% if auto_print %}

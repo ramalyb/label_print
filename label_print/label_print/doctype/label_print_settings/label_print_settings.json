@@ -12,7 +12,12 @@
   "show_company",
   "company_label",
   "show_customer",
-  "show_sender"
+  "show_sender",
+  "item_fields_section",
+  "show_po_barcode",
+  "column_break_fields",
+  "part_no_field",
+  "model_no_field"
  ],
  "fields": [
   {
@@ -68,6 +73,33 @@
    "fieldname": "show_sender",
    "fieldtype": "Check",
    "label": "Show Sender (From) Address"
+  },
+  {
+   "fieldname": "item_fields_section",
+   "fieldtype": "Section Break",
+   "label": "Item Fields & Barcode"
+  },
+  {
+   "default": "1",
+   "fieldname": "show_po_barcode",
+   "fieldtype": "Check",
+   "label": "Show PO No. as Code-128 Barcode"
+  },
+  {
+   "fieldname": "column_break_fields",
+   "fieldtype": "Column Break"
+  },
+  {
+   "description": "Fieldname on Item for Part No. Blank = Default Manufacturer Part No (or part_no / custom_part_no).",
+   "fieldname": "part_no_field",
+   "fieldtype": "Data",
+   "label": "Part No Field"
+  },
+  {
+   "description": "Fieldname on Item for Model No, e.g. custom_model_no. Blank = auto-detect model_no / custom_model_no.",
+   "fieldname": "model_no_field",
+   "fieldtype": "Data",
+   "label": "Model No Field"
   }
  ],
  "issingle": 1,
